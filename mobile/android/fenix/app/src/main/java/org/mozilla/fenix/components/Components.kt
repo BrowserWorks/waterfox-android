@@ -75,7 +75,6 @@ import org.mozilla.fenix.components.tabs.DefaultTabRepository
 import org.mozilla.fenix.crashes.CrashReportingAppMiddleware
 import org.mozilla.fenix.crashes.SettingsCrashReportCache
 import org.mozilla.fenix.datastore.customizedBrowserMenuInfoDataStore
-import org.mozilla.fenix.datastore.pocketStoriesSelectedCategoriesDataStore
 import org.mozilla.fenix.distributions.DefaultDistributionBrowserStoreProvider
 import org.mozilla.fenix.distributions.DefaultDistributionProviderChecker
 import org.mozilla.fenix.distributions.DefaultDistributionSettings
@@ -85,8 +84,6 @@ import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.filterState
 import org.mozilla.fenix.ext.isToolbarAtBottom
 import org.mozilla.fenix.ext.sort
-import org.mozilla.fenix.home.PocketMiddleware
-import org.mozilla.fenix.home.SettingsBackedPocketSettings
 import org.mozilla.fenix.home.blocklist.BlocklistHandler
 import org.mozilla.fenix.home.blocklist.BlocklistMiddleware
 import org.mozilla.fenix.home.collections.migration.CollectionsMigrationRepository
@@ -342,12 +339,6 @@ class Components(
                         ProfileMarkerMiddleware(markerName = "AppStore", profiler = core.engine.profiler),
                         LogMiddleware(tag = "AppStore", shouldIncludeDetailedData = { Config.channel.isDebug }),
                         BlocklistMiddleware(blocklistHandler),
-                        PocketMiddleware(
-                            lazy { core.pocketStoriesService },
-                            context.pocketStoriesSelectedCategoriesDataStore,
-                            SettingsBackedPocketSettings(settings),
-                            performance.visualCompletenessQueue,
-                        ),
                         MessagingMiddleware(controller = nimbus.messaging),
                         MetricsMiddleware(
                             metrics = analytics.metrics,

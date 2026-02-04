@@ -59,7 +59,6 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.state.TabSessionState
@@ -112,7 +111,6 @@ import org.mozilla.fenix.components.TabCollectionStorage
 import org.mozilla.fenix.components.VoiceSearchFeature
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
-import org.mozilla.fenix.components.appstate.AppAction.ContentRecommendationsAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction
 import org.mozilla.fenix.components.appstate.AppAction.MessagingAction.MicrosurveyAction
 import org.mozilla.fenix.components.appstate.AppAction.ReviewPromptAction.CheckIfEligibleForReviewPrompt
@@ -139,7 +137,7 @@ import org.mozilla.fenix.home.collections.migration.CollectionsMigrationCardStor
 import org.mozilla.fenix.home.ext.showWallpaperOnboardingDialog
 import org.mozilla.fenix.home.logo.LogoController
 import org.mozilla.fenix.home.logo.TrackingProtectionController
-import org.mozilla.fenix.home.pocket.controller.DefaultPocketStoriesController
+import org.mozilla.fenix.home.pocket.controller.NoOpPocketStoriesController
 import org.mozilla.fenix.home.privatebrowsing.controller.DefaultPrivateBrowsingController
 import org.mozilla.fenix.home.recentsyncedtabs.RecentSyncedTabFeature
 import org.mozilla.fenix.home.recentsyncedtabs.controller.DefaultRecentSyncedTabController
@@ -581,7 +579,6 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         voiceSearchFeature = VoiceSearchFeature.register(this, voiceSearchLauncher)
         lensFeature = LensFeature.register(this, lensLauncher, lensCameraPermissionLauncher)
 
-        initStoriesState()
         initMessagingFeature(view = view)
         initTopSitesBinding(view = view)
         initRecentTabsListFeature(view = view)
@@ -1254,35 +1251,6 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
         }
     }
 
-    private fun initStoriesState() {
-        val components = context?.components ?: return
-        lifecycleScope.launch(IO) {
-            val settings = components.settings
-
-            val showStories = settings.showPocketRecommendationsFeature
-
-            val showSponsoredStories = showStories && settings.showPocketSponsoredStories
-
-            if (showStories) {
-                components.appStore.dispatch(
-                    ContentRecommendationsAction.ContentRecommendationsFetched(
-                        recommendations = components.core.pocketStoriesService.getContentRecommendations()
-                    )
-                )
-            } else {
-                components.appStore.dispatch(ContentRecommendationsAction.PocketStoriesClean)
-            }
-
-            if (showSponsoredStories) {
-                components.appStore.dispatch(
-                    ContentRecommendationsAction.SponsoredContentsChange(
-                        sponsoredContents = components.core.pocketStoriesService.getSponsoredContents()
-                    )
-                )
-            }
-        }
-    }
-
     override fun onResume() {
         super.onResume()
 
@@ -1700,15 +1668,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                         scope = viewLifecycleOwner.lifecycleScope,
                         store = requireComponents.core.store,
                     ),
-                pocketStoriesController =
-                    DefaultPocketStoriesController(
-                        navControllerRef = WeakReference(findNavController()),
-                        appStore = requireComponents.appStore,
-                        settings = requireComponents.settings,
-                        fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
-                        marsUseCases = requireComponents.useCases.marsUseCases,
-                        viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
-                    ),
+                pocketStoriesController = NoOpPocketStoriesController(),
                 privateBrowsingController =
                     DefaultPrivateBrowsingController(
                         navController = findNavController(),

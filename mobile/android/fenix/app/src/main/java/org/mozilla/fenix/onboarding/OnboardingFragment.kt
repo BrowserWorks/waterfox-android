@@ -18,12 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.toMutableStateList
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
-
 import androidx.navigation.fragment.findNavController
-
-import mozilla.components.browser.state.action.WebExtensionAction
-import mozilla.components.browser.state.state.extension.WebExtensionPromptRequest
-import mozilla.components.concept.engine.webextension.InstallationMethod
 import mozilla.components.service.fxa.FxaService
 import mozilla.components.service.fxa.manager.SCOPE_PROFILE
 import mozilla.components.service.fxa.manager.SCOPE_SYNC
@@ -32,14 +27,10 @@ import mozilla.components.service.nimbus.messaging.use
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.utils.Browsers
-
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.accounts.FenixFxAEntryPoint
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.appstate.SupportedMenuNotifications
-
-import org.mozilla.fenix.components.metrics.InstallReferrerHandlingService
-import org.mozilla.fenix.components.metrics.RtamoAttributionHandler
 import org.mozilla.fenix.components.metrics.installSourcePackage
 import org.mozilla.fenix.components.startMetricsIfEnabled
 import org.mozilla.fenix.ext.application
@@ -64,16 +55,6 @@ class OnboardingFragment : Fragment() {
     private val logger = Logger("OnboardingFragment")
 
     private val addMarketingFeature = ViewBoundFeatureWrapper<OnboardingPageAdditionSupport>()
-    private val addPairingSyncFeature = ViewBoundFeatureWrapper<OnboardingPageAdditionSupport>()
-
-    private val rtamoAttributionHandler by lazy {
-        RtamoAttributionHandler(
-            requireContext(),
-            requireComponents.settings,
-            requireComponents.addonsProvider,
-            requireComponents.applicationScope,
-        )
-    }
 
     private val termsOfServiceEventHandler by lazy {
         DefaultOnboardingTermsOfServiceEventHandler(
@@ -93,18 +74,6 @@ class OnboardingFragment : Fragment() {
         allOnboardingPages.find { it.type == OnboardingPageUiData.Type.MARKETING_DATA }
     }
 
-    /**
-     * The pairing sync page available for pairing campaigns.
-     *
-     * Null if the page is absent or the prompt is disabled via Nimbus, preventing [addPairingSyncFeature] from adding
-     * it when attribution resolves later.
-     */
-    private val pairingSyncPage by lazy {
-        allOnboardingPages
-            .find { it.type == OnboardingPageUiData.Type.SYNC_PAIRING }
-            ?.takeIf { requireComponents.settings.isPairingSignInPromptEnabled }
-    }
-
     private val pagesToDisplay by lazy {
         val settings = requireComponents.settings
 
@@ -112,8 +81,7 @@ class OnboardingFragment : Fragment() {
             .filter { page ->
                 when (page.type) {
                     OnboardingPageUiData.Type.MARKETING_DATA -> settings.shouldShowMarketingOnboarding
-                    OnboardingPageUiData.Type.SYNC_PAIRING ->
-                        pairingSyncPage != null && settings.isUserPairingCampaignAttributed
+                    OnboardingPageUiData.Type.SYNC_PAIRING -> false
 
                     else -> true
                 }
@@ -191,18 +159,6 @@ class OnboardingFragment : Fragment() {
                     pagesToDisplay = pagesToDisplay,
                     settings = requireComponents.settings,
                     page = marketingPage,
-                    lifecycleOwner = viewLifecycleOwner,
-                ),
-            owner = this,
-            view = view,
-        )
-        addPairingSyncFeature.set(
-            feature =
-                OnboardingPageAdditionSupport(
-                    prefKey = requireContext().getString(R.string.pref_key_is_user_pairing_campaign_attributed),
-                    pagesToDisplay = pagesToDisplay,
-                    settings = requireComponents.settings,
-                    page = pairingSyncPage,
                     lifecycleOwner = viewLifecycleOwner,
                 ),
             owner = this,
@@ -347,7 +303,6 @@ class OnboardingFragment : Fragment() {
 
     private fun startGlean() {
         val settings = requireComponents.settings
-        rtamoAttributionHandler.handleReferrer(InstallReferrerHandlingService.response)
 
         // The marketing telemetry may be enabled after finishing onboarding.
         startMetricsIfEnabled(
@@ -397,30 +352,9 @@ class OnboardingFragment : Fragment() {
         settings.recordOnboardingCompleted()
         settings.onboardingCurrentPageIndex = 0
 
-        val downloadUrl = settings.rtamoAddonDownloadUrl
-        val hasPendingAddonInstall = downloadUrl.isNotBlank()
-        if (hasPendingAddonInstall) {
-            requireComponents.core.store.dispatch(
-                WebExtensionAction.UpdatePromptRequestWebExtensionAction(
-                    WebExtensionPromptRequest.InstallationRequested(
-                        url = downloadUrl,
-                        name = settings.rtamoAddonName,
-                        iconUrl = settings.rtamoAddonImageUrl,
-                        installationMethod = InstallationMethod.RTAMO,
-                    )
-                )
-            )
-        }
-        settings.rtamoAddonDownloadUrl = ""
-        settings.rtamoAddonName = ""
-        settings.rtamoAddonImageUrl = ""
-
         maybeAddMenuNotification()
 
-        // Skip when an add-on install prompt is about to show so the two prompts don't compete.
-        if (!hasPendingAddonInstall) {
-            maybeRequestNotificationPermission()
-        }
+        maybeRequestNotificationPermission()
     }
 
     private fun maybeRequestNotificationPermission() {

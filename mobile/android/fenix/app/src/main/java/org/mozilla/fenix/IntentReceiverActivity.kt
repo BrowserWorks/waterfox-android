@@ -24,7 +24,6 @@ import mozilla.components.support.utils.INTENT_TYPE_PDF
 import mozilla.components.support.utils.ext.packageManagerCompatHelper
 import mozilla.components.support.utils.toSafeIntent
 import org.mozilla.fenix.GleanMetrics.Events
-import org.mozilla.fenix.GleanMetrics.SyncAuth
 import org.mozilla.fenix.HomeActivity.Companion.PRIVATE_BROWSING_MODE
 import org.mozilla.fenix.components.FxaServer
 import org.mozilla.fenix.components.IntentProcessorType
@@ -125,11 +124,6 @@ class IntentReceiverActivity : Activity() {
      */
     private fun processPairingLink(data: Uri) {
         if (hasCompletedOnboarding()) {
-            SyncAuth.pairingLinkOpened.record(
-                SyncAuth.PairingLinkOpenedExtra(
-                    campaignAttributed = components.settings.isUserPairingCampaignAttributed
-                )
-            )
             launchAuthCustomTab(data)
         } else {
             launchHome()

@@ -2538,7 +2538,7 @@ class Settings(
     var enablePictureInPictureWindow by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_picture_in_picture_window),
-            default = { FxNimbus.features.pictureInPictureWindow.value().enabled },
+            default = false,
         )
 
     /** Indicates if videos can be shown in a picture-in-picture window of their own on this device. */
@@ -2547,26 +2547,11 @@ class Settings(
             enablePictureInPictureWindow &&
                 appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
-    /** Indicates if the Homepage Weather Widget is enabled. */
-    var enableHomepageWeatherWidget by
-        hardcodedFeatureFlagBooleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_weather_widget),
-            defaultValue = { false },
-            featureFlag = false,
-        )
-
-    /** Indicates if the Homepage Weather Widget should be visible on the homepage. */
-    var showHomepageWeatherWidget by
-        booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_show_homepage_weather_widget),
-            default = true,
-        )
-
     /** Indicates if the Homepage Wrexham Widget is enabled. */
     var enableHomepageWrexhamWidget by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_wrexham_widget),
-            default = { FxNimbus.features.homepageWrexhamWidget.value().enabled },
+            default = false,
         )
 
     /** Indicates if the Homepage Wrexham Widget should be visible on the homepage. */

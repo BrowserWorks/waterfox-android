@@ -844,7 +844,7 @@ abstract class BaseBrowserFragment :
                                         }
                                         .show()
                             } else {
-                                if (!FxNimbus.features.downloadsCustomLocation.value().enabled) {
+                                if (false) {
                                     showFirstPartyDownloadDialog(
                                         currentDownloadState = currentDownloadState,
                                         positiveAction = positiveAction,
@@ -2756,10 +2756,6 @@ abstract class BaseBrowserFragment :
         browserFirstHosts.shouldPrompt(url) ?: requireComponents.settings.shouldPromptOpenLinksInApp()
 
     private fun appLinksPromptDialog(): ((RedirectDialogData) -> AppLinksPromptFragment)? {
-        if (!FxNimbus.features.appLinks.value().showNewPrompt) {
-            return null
-        }
-
         return { redirectDialogData ->
             AppLinksPromptFragment.create(
                 appName = requireContext().appName,

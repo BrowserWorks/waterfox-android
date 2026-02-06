@@ -5,7 +5,6 @@
 package org.mozilla.fenix.utils
 
 import android.accessibilityservice.AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
@@ -30,7 +29,6 @@ import mozilla.components.lib.crash.store.CrashReportOption
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.android.content.PreferencesHolder
 import mozilla.components.support.ktx.android.content.booleanPreference
-import mozilla.components.support.ktx.android.content.doesDeviceHaveHinge
 import mozilla.components.support.ktx.android.content.floatPreference
 import mozilla.components.support.ktx.android.content.intPreference
 import mozilla.components.support.ktx.android.content.longPreference
@@ -51,7 +49,7 @@ import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.lens.CameraMode
 import org.mozilla.fenix.components.settings.counterPreference
 import org.mozilla.fenix.components.settings.featureFlagBooleanPreference
-import org.mozilla.fenix.components.settings.lazyFeatureFlagBooleanPreference
+import org.mozilla.fenix.components.settings.hardcodedFeatureFlagBooleanPreference
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.crashes.crashReportOption
 import org.mozilla.fenix.debugsettings.addresses.EmptyAddressesDebugRegionRepository
@@ -62,10 +60,7 @@ import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
 import org.mozilla.fenix.home.topsites.FenixDefaultTopSitesProvider
 import org.mozilla.fenix.home.topsites.TopSitesConfigConstants.TOP_SITES_MAX_COUNT
-import org.mozilla.fenix.nimbus.DefaultBrowserPrompt
 import org.mozilla.fenix.nimbus.FxNimbus
-import org.mozilla.fenix.nimbus.HomeScreenSection
-import org.mozilla.fenix.nimbus.OpeningScreenOption
 import org.mozilla.fenix.settings.PhoneFeature
 import org.mozilla.fenix.settings.ShortcutType
 import org.mozilla.fenix.settings.deletebrowsingdata.DeleteBrowsingDataOnQuitType
@@ -189,13 +184,12 @@ class Settings(
     var showRecentTabsFeature by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_recent_tabs),
-            default = { homescreenSections[HomeScreenSection.JUMP_BACK_IN] == true },
+            default = { true },
         )
 
     /** Indicates if the stories homescreen section should be shown. */
-    @Suppress("DEPRECATION")
     var showPocketRecommendationsFeature by
-        lazyFeatureFlagBooleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_pocket_homescreen_recommendations),
             featureFlag = false,
             defaultValue = { false },
@@ -236,9 +230,8 @@ class Settings(
         get() = if (isTabStripEnabled) toolbarTabStripShortcutKey else toolbarSimpleShortcutKey
 
     /** Indicates if the Pocket recommendations homescreen section should also show sponsored stories. */
-    @Suppress("DEPRECATION")
     val showPocketSponsoredStories by
-        lazyFeatureFlagBooleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_pocket_sponsored_stories),
             defaultValue = { false },
             featureFlag = false,
@@ -253,26 +246,24 @@ class Settings(
 
     /** Indicates whether or not the "Synced Tabs" section should be shown on the home screen. */
     val showSyncedTabs: Boolean
-        get() = FxNimbus.features.homescreen.value().sectionsEnabled[HomeScreenSection.SYNCED_TABS] == true
+        get() = true
 
     /** Indicates whether or not the "Collections" section should be shown on the home screen. */
     val collections: Boolean
-        get() =
-            !hideCollectionsUi &&
-                FxNimbus.features.homescreen.value().sectionsEnabled[HomeScreenSection.COLLECTIONS] == true
+        get() = !hideCollectionsUi
 
     /** Whether the Collections UI should be hidden. */
     var hideCollectionsUi by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_hide_collections),
-            default = { FxNimbus.features.collectionsToTabGroupsMigration.value().hideCollectionsUi },
+            default = false,
         )
 
     /** Whether the Collections to Tab Groups migration should run. */
     var migrateCollectionsToTabGroupsEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_migrate_collections_to_tab_groups),
-            default = { FxNimbus.features.collectionsToTabGroupsMigration.value().enabled },
+            default = false,
         )
 
     /** Whether the Collections to Tab Groups has been migrated. */
@@ -300,14 +291,14 @@ class Settings(
     var showTopSitesFeature by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_show_top_sites),
-            default = { homescreenSections[HomeScreenSection.TOP_SITES] == true },
+            default = { true },
         )
 
     /** Indicates whether or not the privacy report should be shown on the home screen. */
     var showPrivacyReportFeature by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_privacy_report),
-            default = { homescreenSections[HomeScreenSection.PRIVACY_REPORT] == true },
+            default = { true },
         )
 
     /** Indicates whether or not the privacy report should be shown in the tab manager. */
@@ -317,8 +308,17 @@ class Settings(
             default = true,
         )
 
-    private val homescreenSections: Map<HomeScreenSection, Boolean>
-        get() = FxNimbus.features.homescreen.value().sectionsEnabled
+    /** Indicates if the recent tabs homepage section settings should be visible */
+    val showHomepageRecentTabsSectionToggle: Boolean
+        get() = !enableHomepageSearchBar
+
+    /** Indicates if the bookmarks homepage section settings should be visible */
+    val showHomepageBookmarksSectionToggle: Boolean
+        get() = !enableHomepageSearchBar
+
+    /** Indicates if the recently visited homepage section settings should be visible */
+    val showHomepageRecentlyVisitedSectionToggle: Boolean
+        get() = !enableHomepageSearchBar
 
     var numberOfAppLaunches by
         intPreference(
@@ -344,7 +344,7 @@ class Settings(
     var customReviewPromptUiEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_custom_review_prompt_ui_enabled),
-            default = { FxNimbus.features.customReviewPromptUi.value().enabled },
+            default = { false },
         )
 
     var lastCfrShownTimeInMillis by
@@ -359,13 +359,13 @@ class Settings(
     val cfrPopupsEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_cfr_popups_enabled),
-            default = { FxNimbus.features.enablePopups.value().cfrPopupsEnabled },
+            default = false,
         )
 
     val inAppMessagesEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_in_app_messages_enabled),
-            default = { FxNimbus.features.enablePopups.value().inAppMessagesEnabled },
+            default = false,
         )
 
     var forceEnableZoom by
@@ -400,7 +400,6 @@ class Settings(
         }
 
     private val lastAuthFlowEntrypointKey = appContext.getPreferenceKey(R.string.pref_key_last_auth_flow_entrypoint)
-
 
     var contileContextId by
         stringPreference(
@@ -492,9 +491,10 @@ class Settings(
         )
 
     var privateBrowsingLockedFeatureEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_private_browsing_locked_enabled),
-            default = { FxNimbus.features.privateBrowsingLock.value().enabled },
+            featureFlag = true,
+            defaultValue = { true },
         )
 
     var privateBrowsingModeLocked by
@@ -510,9 +510,10 @@ class Settings(
         )
 
     var shouldShowMenuBanner by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_show_menu_banner),
-            default = true,
+            defaultValue = { true },
+            featureFlag = true,
         )
 
     var defaultSearchEngineName by
@@ -609,31 +610,29 @@ class Settings(
 
     /** Returns true if the terms of use feature flag is enabled */
     var isTermsOfUsePromptEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_enabled),
-            default = { FxNimbus.features.termsOfUsePrompt.value().enabled },
+            featureFlag = false,
+            defaultValue = { false },
         )
 
-    /** Returns true if the nimbus flag for showing the terms of use drag handle is true. */
+    /** Returns true if the terms of use drag handle is enabled. */
     var shouldShowTermsOfUsePromptDragHandle by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_drag_handle_enabled),
-            default = { FxNimbus.features.termsOfUsePrompt.value().enableDragToDismiss },
+            featureFlag = false,
+            defaultValue = { false },
         )
 
     /** The ID of the content option for the Terms of Use prompt. */
     var termsOfUsePromptContentOptionId by
         stringPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_terms_prompt_content_option),
-            default = { FxNimbus.features.termsOfUsePrompt.value().contentOption.name },
+            default = { "VALUE_0" },
         )
 
-    /**
-     * The maximum number of times the Terms of Use prompt should be displayed.
-     *
-     * Use a function to ensure the most up-to-date Nimbus value is retrieved.
-     */
-    fun getTermsOfUseMaxDisplayCount() = FxNimbus.features.termsOfUsePrompt.value().maxDisplayCount
+    /** Compatibility API returning zero because Waterfox disables the Terms of Use prompt. */
+    @Suppress("FunctionOnlyReturningConstant") fun getTermsOfUseMaxDisplayCount() = 0
 
     /** The total number of times the Terms of Use prompt has been displayed. */
     var termsOfUsePromptDisplayedCount by
@@ -705,7 +704,7 @@ class Settings(
     var isRolloutsEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_rollouts),
-            default = { appContext.components.nimbus.sdk.rolloutParticipation },
+            default = false,
         )
 
     /**
@@ -721,13 +720,11 @@ class Settings(
 
     var isOverrideTPPopupsForPerformanceTest = false
 
-    // We do not use `booleanPreference` because we only want the "read" part of this setting to be
-    // controlled by a shared pref (if any). In the secret settings, there is a toggle switch to enable
-    // and disable this pref. Other than that, the `SecretDebugMenuTrigger` should be able to change
-    // this setting for the duration of the session only, i.e. `SecretDebugMenuTrigger` should never
-    // be able to (indirectly) change the value of the shared pref.
+    // Waterfox does not expose the secret settings menu to end users: the `SecretDebugMenuTrigger`
+    // tap gesture still fires but is intentionally ignored here (the backing field is never read), so
+    // the menu is only revealed on debug builds via `isDebugMenuPersistentlyRevealed`.
     var showSecretDebugMenuThisSession: Boolean = false
-        get() = field || isDebugMenuPersistentlyRevealed
+        get() = Config.channel.isDebug && isDebugMenuPersistentlyRevealed
 
     /** Preference for determining whether the debug menu setting is revealed persistently */
     val isDebugMenuPersistentlyRevealed: Boolean by
@@ -879,21 +876,18 @@ class Settings(
         lastHomeActivity = currentTimeMillis()
     }
 
-    private val openingScreenDefault: OpeningScreenOption
-        get() = FxNimbus.features.homepageOpeningScreenDefault.value().defaultOption
-
     /** Indicates if the user has selected the option to start on the home screen after four hours of inactivity. */
     var openHomepageAfterFourHoursOfInactivity by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_start_on_home_after_four_hours),
-            default = { openingScreenDefault == OpeningScreenOption.HOMEPAGE_FOUR_HOURS },
+            default = { false },
         )
 
     /** Indicates if the user has selected the option to always start on the home screen. */
     var alwaysOpenTheHomepageWhenOpeningTheApp by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_start_on_home_always),
-            default = { openingScreenDefault == OpeningScreenOption.HOMEPAGE },
+            default = { false },
         )
 
     /**
@@ -902,21 +896,21 @@ class Settings(
     var alwaysOpenTheLastTabWhenOpeningTheApp by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_start_on_home_never),
-            default = { openingScreenDefault == OpeningScreenOption.LAST_TAB },
+            default = { true },
         )
 
     /** Indicates if the request blocking feature for Local Network / Local Device Access blocking is enabled. */
     var isLnaBlockingEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_blocking_enabled),
-            default = { FxNimbus.features.lnaBlocking.value().blocking || Config.channel.isNightlyOrDebug },
+            default = true,
         )
 
     /** Indicates if the Local Network / Local Device Access tracker blocking feature is enabled. */
     var isLnaTrackerBlockingEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_tracker_blocking_enabled),
-            default = { FxNimbus.features.lnaBlocking.value().blockTrackers },
+            default = true,
         )
 
     /**
@@ -928,21 +922,23 @@ class Settings(
     var isLnaFeatureEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_lna_feature_enabled),
-            default = { FxNimbus.features.lnaBlocking.value().enabled || Config.channel.isNightlyOrDebug },
+            default = true,
         )
 
     /** Indicates whether isolated content processes are enabled or not. */
     var isIsolatedProcessEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_isolated_process),
-            default = { FxNimbus.features.isolatedContentProcesses.value().enabled },
+            featureFlag = true,
+            defaultValue = { false },
         )
 
     /** Indicates whether app Zygote preloading using isolated content processes are enabled or not. */
     var isAppZygoteEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_app_zygote_process),
-            default = { FxNimbus.features.isolatedContentProcesses.value().appZygotePreloading },
+            featureFlag = true,
+            defaultValue = { false },
         )
 
     /** Indicates if the user should start on the home screen, based on the user's preferences. */
@@ -988,7 +984,7 @@ class Settings(
     var crashPullNeverShowAgain: Boolean by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_crash_pull_never_show_again),
-            default = false,
+            default = true,
         )
 
     @VisibleForTesting internal fun timeNowInMillis(): Long = currentTimeMillis()
@@ -1048,9 +1044,10 @@ class Settings(
         }
 
     var whatsappLinkSharingEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_link_sharing),
-            default = { FxNimbus.features.sentFromFirefox.value().enabled },
+            featureFlag = false,
+            defaultValue = { false },
         )
 
     var linkSharingSettingsSnackbarShown by
@@ -1115,7 +1112,7 @@ class Settings(
     var shouldUseHttpsOnly by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_https_only),
-            default = false,
+            default = true,
         )
 
     var shouldUseHttpsOnlyInAllTabs by
@@ -1139,7 +1136,7 @@ class Settings(
     var shouldEnableGlobalPrivacyControl by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_privacy_enable_global_privacy_control),
-            false,
+            true,
         )
 
     /**
@@ -1465,14 +1462,14 @@ class Settings(
     var shouldUseBottomToolbar by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_toolbar_bottom),
-            default = { FxNimbus.features.defaultBottomToolbar.value().enabled },
+            default = false,
             persistDefaultIfNotExists = true,
         )
 
     var shouldUseExpandedToolbar by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_toolbar_expanded),
-            default = { FxNimbus.features.defaultExpandedToolbar.value().enabled },
+            default = false,
             persistDefaultIfNotExists = true,
         )
 
@@ -1632,9 +1629,10 @@ class Settings(
 
     /** Indicates if the user have enabled trending search in search suggestions. */
     internal var trendingSearchSuggestionsEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_show_trending_search_suggestions),
-            default = true,
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /** Indicates if the user have enabled recent search in the search suggestions setting preference. */
@@ -2107,7 +2105,7 @@ class Settings(
     var isSearchOptimizationEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_feature),
-            default = { FxNimbus.features.searchOptimizationOption.value().enabled },
+            default = false,
         )
 
     var shouldShowSearchOptimizationCards by
@@ -2119,27 +2117,25 @@ class Settings(
     var shouldShowSearchOptimizationStockCard by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_stocks),
-            default = { FxNimbus.features.searchOptimizationOption.value().showStocksCard },
+            default = false,
         )
 
     var shouldShowSearchOptimizationFlightCard by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_flights),
-            default = { FxNimbus.features.searchOptimizationOption.value().showFlightsCard },
+            default = false,
         )
 
     var shouldShowSearchOptimizationSportCard by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_search_optimization_sports),
-            default = { FxNimbus.features.searchOptimizationOption.value().showSportsCard },
+            default = false,
         )
 
     var isTabStripEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_tab_strip_show),
-            default =
-                FxNimbus.features.tabStrip.value().enabled &&
-                    (isTabStripEligible(appContext) || FxNimbus.features.tabStrip.value().allowOnAllDevices),
+            default = false,
         )
 
     var isDynamicToolbarEnabled by
@@ -2151,7 +2147,7 @@ class Settings(
     var useNewDynamicToolbarBehaviour by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_use_scroll_data_for_dynamic_toolbar),
-            default = false,
+            default = true,
         )
     var isSwipeToolbarToSwitchTabsEnabled by
         booleanPreference(
@@ -2181,16 +2177,6 @@ class Settings(
             defaultValue = true,
             featureFlag = isAddressFeatureEnabled(appContext),
         )
-
-    /** Returns true if the the device has the prerequisites to enable the tab strip. */
-    private fun isTabStripEligible(context: Context): Boolean {
-        // Tab Strip is currently disabled on foldable devices, while we work on improving the
-        // Homescreen / Toolbar / Browser screen to better support the feature. There is also
-        // an emulator bug that causes the doesDeviceHaveHinge check to return true on emulators,
-        // causing it to be disabled on emulator tablets for API 34 and below.
-        // https://issuetracker.google.com/issues/296162661
-        return context.isLargeScreenSize() && !context.doesDeviceHaveHinge()
-    }
 
     /** Show the Addresses autofill feature. */
     private fun isAddressFeatureEnabled(context: Context): Boolean {
@@ -2253,9 +2239,10 @@ class Settings(
 
     /** Indicates if the Contile functionality should be visible. */
     var showContileFeature by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_contile),
-            default = true,
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /** Blocklist used to filter items from the home screen that have previously been removed. */
@@ -2283,15 +2270,7 @@ class Settings(
             return false
         }
 
-        val shouldShowByDefaultConditions = featureEnabled && !hasUserBeenOnboarded
-
-        val shouldShow = shouldShowByDefaultConditions || enablePersistentOnboarding
-
-        if (shouldShow) {
-            FxNimbus.features.junoOnboarding.recordExposure()
-        }
-
-        return shouldShow
+        return featureEnabled && !hasUserBeenOnboarded
     }
 
     /**
@@ -2308,7 +2287,7 @@ class Settings(
         )
 
     /** Indicates if the onboarding feature is enabled. */
-    var onboardingFeatureEnabled = FeatureFlags.onboardingFeatureEnabled
+    var onboardingFeatureEnabled = FeatureFlags.ONBOARDING_FEATURE_ENABLED
 
     /** The current onboarding page index. */
     var onboardingCurrentPageIndex by
@@ -2333,7 +2312,7 @@ class Settings(
     var continuousOnboardingFeatureEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_continuous_onboarding_enabled),
-            default = { FxNimbus.features.continuousOnboarding.value().enabled },
+            default = false,
         )
 
     /**
@@ -2343,7 +2322,7 @@ class Settings(
     var isPairingSignInPromptEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_is_pairing_sign_in_prompt_enabled),
-            default = { FxNimbus.features.pairingSigninPrompt.value().enabled },
+            default = false,
         )
 
     /** The completion timestamp of the second day of continuous onboarding. */
@@ -2382,7 +2361,7 @@ class Settings(
     var migrateOnboardingStateFeatureEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_migrate_onboarding_state_enabled),
-            default = { FxNimbus.features.migrateOnboardingState.value().enabled },
+            default = Config.channel.isNightlyOrDebug || Config.channel.isBeta,
         )
 
     /** Indicates if the marketing onboarding card should be shown to the user. */
@@ -2393,16 +2372,18 @@ class Settings(
         )
 
     var shouldUseMinimalBottomToolbarWhenEnteringText by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_use_minimal_bottom_toolbar_while_entering_text),
-            default = { FxNimbus.features.minimalAddressbar.value().atBottomWhileEnteringText },
+            featureFlag = true,
+            defaultValue = { true },
         )
 
     /** Indicates whether or not to use remote server search configuration. */
     var useRemoteSearchConfiguration by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_use_remote_search_configuration),
-            default = { FxNimbus.features.remoteSearchConfiguration.value().enabled },
+            featureFlag = false,
+            defaultValue = { false },
         )
 
     /**
@@ -2412,7 +2393,7 @@ class Settings(
     var useSearchConfigV3 by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_use_search_config_v3),
-            default = { FxNimbus.features.searchConfigV3.value().enabled },
+            default = false,
         )
 
     /** Get the current mode for how https-only is enabled. */
@@ -2513,16 +2494,18 @@ class Settings(
 
     /** Indicates if the Homepage as a New Tab is enabled. */
     var enableHomepageAsNewTab by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_as_new_tab),
-            default = { FxNimbus.features.homepageAsNewTab.value().enabled },
+            defaultValue = { true },
+            featureFlag = true,
         )
 
     /** Indicates if the Homepage Search Bar is enabled. */
     var enableHomepageSearchBar by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_searchbar2),
-            default = false,
+            defaultValue = { false },
+            featureFlag = true,
         )
 
     /**
@@ -2534,16 +2517,17 @@ class Settings(
 
     /** Indicates if the Mozilla Ads Client for Sponsored Stories is enabled. */
     var enableAdsClientForStories by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_ads_client_for_stories),
-            default = { FxNimbus.features.adsClientForStories.value().enabled },
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /** Indicates if more shortcuts should be shown. */
     var showMoreShortcuts by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_show_more_shortcuts),
-            default = { FxNimbus.features.showMoreShortcuts.value().enabled },
+            default = false,
         )
 
     /** Indicates if the regional default shortcuts are enabled. */
@@ -2565,9 +2549,10 @@ class Settings(
 
     /** Indicates if the Homepage Weather Widget is enabled. */
     var enableHomepageWeatherWidget by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_weather_widget),
-            default = { FxNimbus.features.homepageWeatherWidget.value().enabled },
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /** Indicates if the Homepage Weather Widget should be visible on the homepage. */
@@ -2623,17 +2608,16 @@ class Settings(
         )
 
     /** Indicates if Firefox Suggest is enabled. */
-    @Suppress("DEPRECATION")
     var enableFxSuggest by
-        lazyFeatureFlagBooleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_fxsuggest),
-            defaultValue = { FxNimbus.features.fxSuggest.value().enabled },
-            featureFlag = FeatureFlags.FX_SUGGEST,
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /** Indicates if boosting AMP/wiki suggestions is enabled. */
     val boostAmpWikiSuggestions: Boolean
-        get() = FxNimbus.features.fxSuggest.value().boostAmpWiki
+        get() = false
 
     /** Indicates first time engaging with signup */
     var isFirstTimeEngagingWithSignup: Boolean by
@@ -2642,28 +2626,20 @@ class Settings(
             default = true,
         )
 
-    /**
-     * Indicates if the user has chosen to show sponsored search suggestions in the awesomebar. The default value is
-     * computed lazily, and based on whether Firefox Suggest is enabled.
-     */
-    @Suppress("DEPRECATION")
+    /** Indicates if sponsored search suggestions are allowed in the awesomebar. */
     var showSponsoredSuggestions by
-        lazyFeatureFlagBooleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_show_sponsored_suggestions),
-            defaultValue = { enableFxSuggest },
-            featureFlag = FeatureFlags.FX_SUGGEST,
+            defaultValue = { false },
+            featureFlag = false,
         )
 
-    /**
-     * Indicates if the user has chosen to show search suggestions for web content in the awesomebar. The default value
-     * is computed lazily, and based on whether Firefox Suggest is enabled.
-     */
-    @Suppress("DEPRECATION")
+    /** Indicates if Firefox Suggest web content suggestions are allowed in the awesomebar. */
     var showNonSponsoredSuggestions by
-        lazyFeatureFlagBooleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_show_nonsponsored_suggestions),
-            defaultValue = { enableFxSuggest },
-            featureFlag = FeatureFlags.FX_SUGGEST,
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /**
@@ -2680,7 +2656,7 @@ class Settings(
     var isEmailMaskFeatureEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_email_masks),
-            default = { FxNimbus.features.emailMasks.value().enabled },
+            default = false,
         )
 
     /**
@@ -2704,7 +2680,7 @@ class Settings(
 
     /** Indicates if the feature to close synced tabs is enabled. */
     val enableCloseSyncedTabs: Boolean
-        get() = FxNimbus.features.remoteTabManagement.value().closeTabsEnabled
+        get() = true
 
     /**
      * Returns the height of the browser toolbar height.
@@ -2738,29 +2714,21 @@ class Settings(
     var shakeToSummarizeFeatureFlagEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_shake_to_summarize),
-            default = { FxNimbus.features.shakeToSummarize.value().enabled },
+            default = false,
         )
 
-    /**
-     * Secret-settings override for the tab reload cover base feature. Defaults to the Nimbus `tab-reload-cover.enabled`
-     * value so the toggle initially reflects the Nimbus configuration; once toggled, the pref becomes the source of
-     * truth and overrides Nimbus.
-     */
+    /** Whether to cover a restored tab with its cached thumbnail while it reloads. */
     var tabReloadCoverEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_tab_reload_cover_enabled),
-            default = { FxNimbus.features.tabReloadCover.value().enabled },
+            default = false,
         )
 
-    /**
-     * Secret-settings override for the tab reload cover's scroll-aware thumbnail capture. Only takes effect when
-     * [tabReloadCoverEnabled] is also true — scroll-aware capture without the cover has no user-visible effect.
-     * Defaults to the Nimbus `tab-reload-cover.scroll-aware-capture-enabled` value.
-     */
+    /** Whether to refresh the tab reload cover thumbnail before backgrounding. */
     var tabReloadCoverScrollAwareEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_tab_reload_cover_scroll_aware_enabled),
-            default = { FxNimbus.features.tabReloadCover.value().scrollAwareCaptureEnabled },
+            default = false,
         )
 
     /** Nimbus controlled feature flag that indicates if the Listen to Page feature should be enabled */
@@ -2770,11 +2738,11 @@ class Settings(
             default = { FxNimbus.features.listenToPage.value().enabled },
         )
 
-    /** Nimbus controlled feature flag that indicates if the weekly privacy notification feature should be enabled. */
+    /** Indicates if the weekly privacy notification feature should be enabled. */
     var weeklyPrivacyNotificationFeatureFlagEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_weekly_privacy_notification),
-            default = { FxNimbus.features.weeklyPrivacyNotification.value().enabled },
+            default = false,
         )
 
     /**
@@ -2790,25 +2758,22 @@ class Settings(
     var aiControlsFeatureFlagEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_ai_controls),
-            default = true,
+            default = false,
         )
 
     /** Feature flag that indicates if the Import Bookmarks feature is enabled. */
     var importBookmarksFeatureFlagEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_import_bookmarks),
-            default = { FxNimbus.features.importBookmarks.value().enabled },
+            default = true,
         )
 
-    /**
-     * Persists IPProtection state set through Secret Settings.
-     *
-     * `true` makes the IPProtection UI elements visible across the app, while `false` hides them.
-     */
+    /** Waterfox disables the built-in VPN override, including previously saved values. */
     var overrideIPProtectionEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_ip_protection),
-            default = false,
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /** Forces GPI (Google Play Integrity) authentication for IPProtection, set through Secret Settings. */
@@ -2849,17 +2814,17 @@ class Settings(
     private val lastDataLimitNoticeCycleResetTimeKey =
         appContext.getPreferenceKey(R.string.pref_key_ip_protection_last_data_limit_notice_cycle_reset_time)
 
-    /** Indicates if the IPProtection onboarding bottom sheet feature variable is enabled via Nimbus. */
+    /** Indicates if the IPProtection onboarding bottom sheet is enabled. */
     val shouldShowIPProtectionOnboardingBottomSheet: Boolean
-        get() = FxNimbus.features.ipProtection.value().showOnboardingBottomSheet
+        get() = false
 
     /**
      * Indicates if the IPProtection feature is available for the user.
      *
-     * The flag is backed by a Nimbus `ip-protection` feature, with an option to override it through secret settings.
+     * Waterfox does not provide the built-in VPN.
      */
     val isIPProtectionAvailable: Boolean
-        get() = FxNimbus.features.ipProtection.value().enabled || overrideIPProtectionEnabled
+        get() = false
 
     /**
      * Tracks how many times the summarize menu item has been shown. Used to control highlight/badge visibility for
@@ -2935,7 +2900,7 @@ class Settings(
     var overrideImportPasswordsEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_import_passwords),
-            default = false,
+            default = true,
         )
 
     /**
@@ -2950,12 +2915,21 @@ class Settings(
     var isWaybackMachineEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_wayback_machine),
-            default = { FxNimbus.features.waybackMachine.value().enabled },
+            default = false,
         )
 
-    /** Indicates if the Set as default Browser prompt should be displayed to the user. */
+    /** Compatibility API returning false because Waterfox disables the default-browser prompt. */
+    @Suppress("FunctionOnlyReturningConstant") fun shouldShowSetAsDefaultPrompt(): Boolean = false
+
+    /*
     fun shouldShowSetAsDefaultPrompt(
-        nimbusFeature: DefaultBrowserPrompt = FxNimbus.features.defaultBrowserPrompt.value()
+        nimbusFeature: DefaultBrowserPrompt =
+            DefaultBrowserPrompt(
+                enabled = false,
+                daysBetweenPrompts = 14,
+                maxPromptsShown = 3,
+                coldStartsBetweenPrompts = 4,
+            )
     ): Boolean {
         if (!nimbusFeature.enabled) return false
 
@@ -2980,6 +2954,7 @@ class Settings(
 
         return daysOk && maxOk && coldStartsOk
     }
+    */
 
     /**
      * Updates the relevant settings when the "Set as Default Browser" prompt is shown.
@@ -3048,9 +3023,10 @@ class Settings(
 
     /** Indicates whether or not to show the entry point for the DNS over HTTPS settings */
     val showDohEntryPoint by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_doh_settings_enabled),
-            default = { FxNimbus.features.doh.value().showUi },
+            defaultValue = { true },
+            featureFlag = true,
         )
 
     /**
@@ -3152,19 +3128,18 @@ class Settings(
 
     /** Indicates if the sponsored tiles are suppressed. */
     var suppressSponsoredTopSitesEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_suppress_sponsored_tiles),
-            default = { FxNimbus.features.suppressSponsoredTopSites.value().enabled },
+            featureFlag = true,
+            defaultValue = { true },
         )
 
     /** Indicates whether or not to show the checklist feature. */
     var showSetupChecklist by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_setup_checklist_complete),
-            default = {
-                FxNimbus.features.setupChecklist.value().enabled &&
-                    canShowAddSearchWidgetPrompt(AppWidgetManager.getInstance(appContext))
-            },
+            featureFlag = false,
+            defaultValue = { false },
         )
 
     /** Distribution ID that represents if the app was installed via a distribution deal */
@@ -3231,14 +3206,11 @@ class Settings(
     var nativeShareSheetEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_native_share_sheet),
-            default = true,
+            default = false,
         )
 
-    var googleLensIntegrationEnabled by
-        booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_google_lens_integration),
-            default = { FxNimbus.features.googleLensIntegration.value().enabled },
-        )
+    val googleLensIntegrationEnabled: Boolean
+        get() = true
 
     /**
      * User preference (local only) controlling whether the Google Lens integration is active when
@@ -3248,7 +3220,7 @@ class Settings(
     var googleLensIntegrationUserEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_google_lens_integration_user_enabled),
-            default = true,
+            default = false,
         )
 
     /**
@@ -3281,14 +3253,14 @@ class Settings(
     var showVoiceSearchInDisplayToolbar by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_show_voice_search_in_display_toolbar),
-            default = { FxNimbus.features.voiceSearchInDisplayMode.value().enabled },
+            default = false,
         )
 
     /** Whether the current URL should be shown separate from the addressbar when tapped. */
     var showAddressBarInFocusMode by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_toolbar_focus_mode),
-            default = { FxNimbus.features.addressbarFocusMode.value().enabled },
+            default = false,
         )
 
     /** Whether entering the browser menu customization screen is allowed. */
@@ -3302,7 +3274,7 @@ class Settings(
     var longfoxEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_longfox),
-            default = { FxNimbus.features.longfox.value().enabled },
+            default = false,
         )
 
     /**
@@ -3352,37 +3324,38 @@ class Settings(
     var webCompatReporterEnhancementsEnabled by
         booleanPreference(
             appContext.getPreferenceKey(R.string.pref_key_webcompat_reporter_enhancements),
-            default = { FxNimbus.features.webcompatReporterEnhancements.value().enabled },
+            default = false,
         )
 
-    /**
-     * Feature flag that indicates if the uninstall survey shortcut feature is enabled.
-     */
+    /** Feature flag that indicates if the uninstall survey shortcut feature is enabled. */
     var uninstallSurveyFeatureFlagEnabled by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_uninstall_survey),
-            default = { FxNimbus.features.uninstallSurvey.value().enabled },
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /** Indicates if the OLED theme is enabled. */
     var enableOledTheme by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_oled_theme),
-            default = { FxNimbus.features.oledTheme.value().enabled },
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /** Indicates if Homepage Customization is enabled. */
     var enableHomepageCustomization by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_customization),
-            default = { FxNimbus.features.homepageCustomization.value().enabled },
+            default = true,
         )
 
     /** Indicates if trending and recent searches are shown on the Homepage Search. */
     var enableHomepageTrendingRecentSearch by
-        booleanPreference(
+        hardcodedFeatureFlagBooleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_homepage_trending_recent_search),
-            default = { FxNimbus.features.homepageTrendingRecentSearch.value().enabled },
+            defaultValue = { false },
+            featureFlag = false,
         )
 
     /**
@@ -3391,19 +3364,19 @@ class Settings(
      * When no experiment sets this value, it should follow the same build default as pdfjs.enableAndroidEditing.
      */
     val enablePdfTools: Boolean
-        get() = FxNimbus.features.pdfViewer.value().enablePdfSignatures ?: Config.channel.isNightlyOrDebug
+        get() = Config.channel.isNightlyOrDebug
 
     var accountSettingsNewUi by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_account_settings_new_ui),
-            default = { FxNimbus.features.accountSyncDecoupleM1.value().enabled },
+            default = Config.channel.isDebug,
         )
 
     /** Whether or not accounts & sync decoupling is enabled */
     var syncDecouplingEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_enable_sync_decoupling),
-            default = { FxNimbus.features.accountSyncDecouple.value().enabled },
+            default = false,
         )
 
     var isQwacUiEnabled by

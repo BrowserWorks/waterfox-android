@@ -57,6 +57,12 @@ class IPProtectionBottomSheetFragment : BottomSheetDialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        if (!requireComponents.settings.isIPProtectionAvailable) {
+            showsDialog = false
+            dismissAllowingStateLoss()
+            return
+        }
+
         // The user might already have an account, that we should check - they either need to authorize, or they are
         // already entitled to use the service, and we will save them an authorization flow.
         // FIXME(IPP): the user might navigate into try now faster than the account check completes, in which case,
@@ -83,7 +89,9 @@ class IPProtectionBottomSheetFragment : BottomSheetDialogFragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View {
+    ): View? {
+        if (!requireComponents.settings.isIPProtectionAvailable) return null
+
         isAlreadyShowing = savedInstanceState?.getBoolean(IS_ALREADY_SHOW_KEY) ?: false
         ipProtectionPromptStore.dispatch(IPProtectionPromptAction.OnPromptCreated)
         return content {
@@ -136,6 +144,8 @@ class IPProtectionBottomSheetFragment : BottomSheetDialogFragment() {
 
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
+        if (!requireComponents.settings.isIPProtectionAvailable) return
+
         ipProtectionPromptStore.dispatch(IPProtectionPromptAction.OnPromptDismissed)
     }
 
@@ -151,6 +161,8 @@ class IPProtectionBottomSheetFragment : BottomSheetDialogFragment() {
          * @param promptDetails The details of the onboarding prompt to display.
          */
         fun showPrompt(fragment: Fragment, surface: Surface, promptDetails: PromptDetails) {
+            if (!fragment.requireComponents.settings.isIPProtectionAvailable) return
+
             if (fragment.parentFragmentManager.findFragmentByTag(TAG) != null) {
                 return
             }

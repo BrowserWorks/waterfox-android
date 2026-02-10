@@ -37,8 +37,6 @@ import mozilla.components.concept.engine.webextension.InstallationMethod
 import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.addons.AddonManager
 import mozilla.components.feature.addons.AddonManagerException
-import mozilla.components.feature.addons.ui.displayName
-import mozilla.components.feature.addons.ui.summary
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.android.util.dpToPx
 import mozilla.components.ui.icons.R as iconsR
@@ -52,7 +50,6 @@ import org.mozilla.fenix.components.menu.store.MenuAction
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.settings.SupportUtils.AMO_HOMEPAGE_FOR_ANDROID
 
-private const val NUMBER_OF_RECOMMENDED_ADDONS_TO_SHOW = 3
 private const val EXTENSION_ACTION_ICON_SIZE_DP = 24
 
 /**
@@ -160,19 +157,9 @@ class ExtensionsMenuItemProvider(
                 hasCheckedExtensions = true,
                 hasInstalledExtensions = installed.isNotEmpty(),
                 installed = installed.filter { addon -> addon.isEnabled() },
-                recommended =
-                    when (installed.isEmpty()) {
-                        true ->
-                            addons.shuffled().take(NUMBER_OF_RECOMMENDED_ADDONS_TO_SHOW).map { addon ->
-                                addon.toMenuAddon()
-                            }
-                        else -> emptyList()
-                    },
             )
         }
     }
-
-    private fun Addon.toMenuAddon() = MenuAddon(name = displayName(context), summary = summary(context), addon = this)
 
     override fun handles(event: MenuEvent) =
         target != MenuTarget.Preview &&

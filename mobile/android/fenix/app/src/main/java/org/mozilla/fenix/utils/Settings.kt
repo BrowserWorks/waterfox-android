@@ -2531,7 +2531,7 @@ class Settings(
 
     /** Indicates if the regional default shortcuts are enabled. */
     val enableRegionalDefaultShortcuts: Boolean
-        get() = true
+        get() = false
 
     /** Indicates if videos are shown in picture-in-picture by cloning them into a window of their own. */
     var enablePictureInPictureWindow by

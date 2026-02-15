@@ -39,6 +39,7 @@ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Shortcut
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.SummarizePage
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.TabGroup
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Translate
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.WhatsNew
 import org.mozilla.fenix.components.menu.configuration.MenuPresentationMode.Grid
 import org.mozilla.fenix.components.menu.configuration.MenuPresentationMode.Row
 
@@ -197,7 +198,7 @@ object BrowserMenuConfiguration {
                 MenuSectionConfiguration(
                     id = ACCOUNTS_AND_SETTINGS_GROUP_ID,
                     presentationMode = Row,
-                    items = listOf(MozillaAccount, Settings),
+                    items = listOf(MozillaAccount, WhatsNew, Settings),
                     name = R.string.browser_menu_section_accounts_and_settings,
                 ),
                 MenuSectionConfiguration(

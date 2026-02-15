@@ -16,6 +16,7 @@ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.MozillaAcco
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Passwords
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Quit
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Settings
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.WhatsNew
 import org.mozilla.fenix.components.menu.configuration.MenuPresentationMode.Grid
 import org.mozilla.fenix.components.menu.configuration.MenuPresentationMode.Row
 
@@ -54,7 +55,7 @@ object HomeMenuConfiguration {
             MenuSectionConfiguration(
                 id = ACCOUNTS_AND_SETTINGS_GROUP_ID,
                 presentationMode = Row,
-                items = listOf(MozillaAccount, CustomizeHomepage, Settings),
+                items = listOf(MozillaAccount, CustomizeHomepage, WhatsNew, Settings),
             ),
             MenuSectionConfiguration(
                 id = QUIT_GROUP_ID,

@@ -26,9 +26,11 @@ import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.customtabs.ExternalAppBrowserActivity
+import org.mozilla.fenix.ext.components
 
 abstract class ThemeManager {
 
+    protected abstract val activity: Activity
     abstract var currentTheme: Theme
 
     /** Whether the [currentTheme] is [Theme.Private]. */
@@ -43,7 +45,15 @@ abstract class ThemeManager {
                 Theme.Private -> R.style.PrivateTheme
                 Theme.Oled -> R.style.OledTheme
                 Theme.Light,
-                Theme.Dark -> R.style.NormalTheme
+                Theme.Dark -> {
+                    val settings = activity.components.settings
+                    val isDark = currentTheme == Theme.Dark
+                    if (settings.shouldUseBlackThemeFor(isDark)) {
+                        R.style.NormalBlackTheme
+                    } else {
+                        settings.resolveThemeColor(isDark).styleRes
+                    }
+                }
             }
 
     /**
@@ -97,8 +107,20 @@ abstract class ThemeManager {
          */
         @Composable
         fun resolveAttributeColor(attribute: Int): Color {
-            val resourceId = resolveAttribute(attribute, LocalContext.current)
-            return colorResource(resourceId)
+            val typedValue = TypedValue()
+            val theme = LocalContext.current.theme
+            val resolved = theme.resolveAttribute(attribute, typedValue, true)
+
+            if (!resolved) {
+                return Color.Unspecified
+            }
+
+            return when {
+                typedValue.resourceId != 0 -> colorResource(typedValue.resourceId)
+                typedValue.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT ->
+                    Color(typedValue.data)
+                else -> Color.Unspecified
+            }
         }
 
         private fun updateLightSystemBars(window: Window, context: Context) {
@@ -130,7 +152,7 @@ abstract class ThemeManager {
 
 class DefaultThemeManager(
     currentTheme: Theme,
-    private val activity: Activity,
+    override val activity: Activity,
 ) : ThemeManager() {
 
     override var currentTheme: Theme = currentTheme

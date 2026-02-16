@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -51,13 +52,13 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
     private lateinit var radioLightTheme: RadioButtonPreference
     private lateinit var radioDarkTheme: RadioButtonPreference
     private lateinit var radioDarkestTheme: RadioButtonPreference
+    private lateinit var radioBlackTheme: RadioButtonPreference
+    private lateinit var customThemeColorsPreference: Preference
     private lateinit var radioAutoBatteryTheme: RadioButtonPreference
     private lateinit var radioFollowDeviceTheme: RadioButtonPreference
     private lateinit var radioHomepageSearchMiddle: RadioButtonPreference
     private lateinit var radioHomepageSearchTop: RadioButtonPreference
     private val args by navArgs<CustomizationFragmentArgs>()
-
-    private var isOledThemeApplied = false
 
     // Cached reactive feature state used when (re)building preferences.
     // Defaults match the DataStore defaults (summarization off, translations on)
@@ -71,8 +72,6 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.customization_preferences, rootKey)
-
-        isOledThemeApplied = requireComponents.settings.shouldUseOledTheme
 
         setupPreferences(dynamicFeaturesStatus)
     }
@@ -120,6 +119,9 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
         bindFollowDeviceTheme()
         bindDarkTheme()
         bindDarkestTheme()
+        bindBlackTheme()
+        bindBlackThemeSystemMode()
+        bindCustomThemeColors()
         bindLightTheme()
         bindAutoBatteryTheme()
         setupRadioGroups()
@@ -229,6 +231,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
             radioLightTheme,
             radioDarkTheme,
             radioDarkestTheme,
+            radioBlackTheme,
             if (SDK_INT >= Build.VERSION_CODES.P) {
                 radioFollowDeviceTheme
             } else {
@@ -265,7 +268,46 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
         radioDarkestTheme.isVisible = settings.enableOledTheme
         radioDarkestTheme.onClickListener {
             AppTheme.oledThemeSelected.record(AppTheme.OledThemeSelectedExtra("SETTINGS"))
-            setNewTheme(AppCompatDelegate.MODE_NIGHT_YES, useOledTheme = true)
+            setNewTheme(AppCompatDelegate.MODE_NIGHT_YES)
+        }
+    }
+
+    private fun bindBlackTheme() {
+        radioBlackTheme = requirePreference(R.string.pref_key_black_theme)
+        radioBlackTheme.onClickListener {
+            setNewBlackTheme()
+        }
+    }
+
+    private fun setNewBlackTheme() {
+        setNewTheme(
+            if (requireComponents.settings.useSystemThemeForBlack) {
+                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            } else {
+                AppCompatDelegate.MODE_NIGHT_YES
+            }
+        )
+    }
+
+    private fun bindBlackThemeSystemMode() {
+        val settings = requireComponents.settings
+        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_use_system_theme_for_black).apply {
+            isVisible = SDK_INT >= Build.VERSION_CODES.P && settings.shouldUseBlackTheme
+            isChecked = settings.useSystemThemeForBlack
+            onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, newValue ->
+                settings.useSystemThemeForBlack = newValue as Boolean
+                setNewBlackTheme()
+                true
+            }
+        }
+    }
+
+    private fun bindCustomThemeColors() {
+        customThemeColorsPreference = requirePreference(R.string.pref_key_custom_theme_colors)
+        customThemeColorsPreference.setOnPreferenceClickListener {
+            val directions = CustomizationFragmentDirections.actionCustomizationFragmentToCustomThemeFragment()
+            findNavController().navigate(directions)
+            true
         }
     }
 
@@ -278,13 +320,11 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
         }
     }
 
-    private fun setNewTheme(mode: Int, useOledTheme: Boolean = false) {
-        // Avoid recreating the activity if the selected theme is already applied. Dark and Darkest both use
-        // MODE_NIGHT_YES, so switching between them leaves the night mode unchanged.
-        if (AppCompatDelegate.getDefaultNightMode() == mode && isOledThemeApplied == useOledTheme) return
-
-        isOledThemeApplied = useOledTheme
-        AppCompatDelegate.setDefaultNightMode(mode)
+    private fun setNewTheme(mode: Int) {
+        bindBlackThemeSystemMode()
+        if (AppCompatDelegate.getDefaultNightMode() != mode) {
+            AppCompatDelegate.setDefaultNightMode(mode)
+        }
         activity?.recreate()
         with(requireComponents.core) {
             engine.settings.preferredColorScheme = getPreferredColorScheme()

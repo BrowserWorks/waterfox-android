@@ -51,6 +51,7 @@ class DefaultBrowserMenuItemProvider(
                             icon = MenuItemIconRes(R.drawable.firefox_as_default_banner_illustration),
                             onClickEvent = DefaultBrowserMenuBannerClicked,
                             onDismissEvent = DefaultBrowserMenuBannerDismissed,
+                            flipIllustrationRes = R.bool.browser_menu_default_banner_flip_illustration,
                         )
                     else -> null
                 }

@@ -4,6 +4,7 @@
 
 package mozilla.components.compose.menu.data
 
+import androidx.annotation.BoolRes
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.Role.Companion.Button
@@ -112,6 +113,7 @@ data class BannerMenuItem(
     override val icon: MenuItemIcon,
     override val onClickEvent: MenuEvent,
     val onDismissEvent: MenuEvent,
+    @BoolRes val flipIllustrationRes: Int? = null,
 ) : MenuItem() {
     override val contentDescription: Text? = null
     override val role: Role = Button

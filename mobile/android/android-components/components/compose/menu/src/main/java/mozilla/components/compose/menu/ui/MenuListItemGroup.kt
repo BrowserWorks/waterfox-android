@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.compose.base.theme.AcornTheme
@@ -82,6 +83,7 @@ internal fun ListMenuItemsGroup(
                         title = it.title.text,
                         summary = it.summary,
                         icon = it.icon,
+                        flipIllustration = it.flipIllustrationRes?.let { res -> booleanResource(res) } ?: true,
                         onDismiss = { onClick(it.onDismissEvent) },
                         onClick = { onClick(it.onClickEvent) },
                         modifier = itemModifier,

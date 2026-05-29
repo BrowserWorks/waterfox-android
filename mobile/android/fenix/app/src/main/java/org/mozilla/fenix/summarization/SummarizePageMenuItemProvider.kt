@@ -56,11 +56,15 @@ class SummarizePageMenuItemProvider(
     private val isPageEligible = MutableStateFlow(false)
 
     override val itemsFlow: StateFlow<List<MenuItem>> =
-        if (target == MenuTarget.CustomizeMenu) {
-            MutableStateFlow(listOf(DEFAULT_MENU_ITEM)).asStateFlow()
-        } else if (target == MenuTarget.Preview) {
-            MutableStateFlow(listOf(DEFAULT_MENU_ITEM.copy(onClickEvent = MenuAction.Navigate.Summarizer)))
-                .asStateFlow()
+        if (target == MenuTarget.CustomizeMenu || target == MenuTarget.Preview) {
+            val item =
+                when {
+                    !summarizationSettings.showMenuItem -> null
+                    target == MenuTarget.Preview ->
+                        DEFAULT_MENU_ITEM.copy(onClickEvent = MenuAction.Navigate.Summarizer)
+                    else -> DEFAULT_MENU_ITEM
+                }
+            MutableStateFlow(listOfNotNull(item)).asStateFlow()
         } else {
             combine(browserStore.stateFlow, isPageEligible) { state, isEligible ->
                     listOfNotNull(state.summarizePageItem(isPageEligible = isEligible))

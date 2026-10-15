@@ -225,6 +225,7 @@ class MenuTelemetryMiddleware<S : State, A : Action>(private val accessPoint: Me
                 Events.browserMenuAction.record(Events.BrowserMenuActionExtra(item = "new_private_tab"))
 
             MenuAction.Navigate.Summarizer,
+            MenuAction.Navigate.DeleteBrowsingData,
             MenuAction.InitAction,
             is MenuAction.CustomMenuItemAction,
             is MenuAction.InstallAddonFailed,

@@ -13,6 +13,7 @@ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Back
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Bookmark
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Bookmarks
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeReaderView
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DeleteBrowsingData
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DesktopSite
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Downloads
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
@@ -198,7 +199,7 @@ object BrowserMenuConfiguration {
                 MenuSectionConfiguration(
                     id = ACCOUNTS_AND_SETTINGS_GROUP_ID,
                     presentationMode = Row,
-                    items = listOf(MozillaAccount, WhatsNew, Settings),
+                    items = listOf(MozillaAccount, WhatsNew, DeleteBrowsingData, Settings),
                     name = R.string.browser_menu_section_accounts_and_settings,
                 ),
                 MenuSectionConfiguration(

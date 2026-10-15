@@ -8,6 +8,7 @@ import androidx.annotation.VisibleForTesting
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Bookmarks
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeHomepage
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DefaultBrowserBanner
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DeleteBrowsingData
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Downloads
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.History
@@ -55,7 +56,7 @@ object HomeMenuConfiguration {
             MenuSectionConfiguration(
                 id = ACCOUNTS_AND_SETTINGS_GROUP_ID,
                 presentationMode = Row,
-                items = listOf(MozillaAccount, CustomizeHomepage, WhatsNew, Settings),
+                items = listOf(MozillaAccount, CustomizeHomepage, WhatsNew, DeleteBrowsingData, Settings),
             ),
             MenuSectionConfiguration(
                 id = QUIT_GROUP_ID,

@@ -1805,11 +1805,10 @@ class Settings(
 
     /**
      * Whether this device supports the application's own autofill, password management, and password and credit card
-     * sync. Always true except on Android Automotive OS, where the `automotive-sensitive-data` Nimbus feature must be
-     * enabled.
+     * sync. Android Automotive OS is not supported.
      */
     val isAutofillSupported: Boolean by lazy {
-        !appContext.isAndroidAutomotiveAvailable() || FxNimbus.features.automotiveSensitiveData.value().enabled
+        !appContext.isAndroidAutomotiveAvailable()
     }
 
     var shouldPromptToSaveLogins by
@@ -2216,7 +2215,7 @@ class Settings(
     var isCreditCardSecurityCodeEnabled by
         booleanPreference(
             key = appContext.getPreferenceKey(R.string.pref_key_credit_cards_enable_security_code),
-            default = { FxNimbus.features.creditCardSecurityCode.value().enabled },
+            default = false,
         )
 
     /** Stores the user choice from the "Save security codes" toggle in the save credit card prompt. */
@@ -2532,7 +2531,7 @@ class Settings(
 
     /** Indicates if the regional default shortcuts are enabled. */
     val enableRegionalDefaultShortcuts: Boolean
-        get() = FxNimbus.features.regionalDefaultShortcuts.value().enabled
+        get() = true
 
     /** Indicates if videos are shown in picture-in-picture by cloning them into a window of their own. */
     var enablePictureInPictureWindow by
@@ -2897,7 +2896,7 @@ class Settings(
      * The flag is backed by a nimbus flag, with an option to override it through secret settings.
      */
     val isImportPasswordsAvailable: Boolean
-        get() = FxNimbus.features.importPasswords.value().enabled || overrideImportPasswordsEnabled
+        get() = overrideImportPasswordsEnabled
 
     /** Feature flag that indicates if the "Check Archived Version" button is shown on eligible error pages. */
     var isWaybackMachineEnabled by

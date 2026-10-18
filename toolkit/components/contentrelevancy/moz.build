@@ -5,8 +5,10 @@
 with Files("**"):
     BUG_COMPONENT = ("Application Services", "Relevancy")
 
+if CONFIG["OS_TARGET"] != "Android":
+    MOZ_SRC_FILES += ["ContentRelevancyManager.sys.mjs"]
+
 MOZ_SRC_FILES += [
-    "ContentRelevancyManager.sys.mjs",
     "private/InputUtils.sys.mjs",
 ]
 

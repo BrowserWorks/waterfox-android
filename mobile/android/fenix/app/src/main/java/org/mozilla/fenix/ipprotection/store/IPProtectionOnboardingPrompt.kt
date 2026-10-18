@@ -19,7 +19,6 @@ import mozilla.components.feature.ipprotection.store.state.EligibilityStatus
 import mozilla.components.feature.ipprotection.store.state.IPProtectionState
 import mozilla.components.lib.state.helpers.AbstractBinding
 import org.mozilla.fenix.ipprotection.store.IPProtectionPromptState.PromptDetails
-import org.mozilla.fenix.nimbus.FxNimbus
 
 /**
  * Triggers the IP protection onboarding bottom sheet when the user first becomes eligible and meets our required
@@ -75,6 +74,8 @@ class IPProtectionOnboardingPrompt(
     }
 
     private fun determinePromptDetails(): PromptDetails? {
+        return null
+        /* Waterfox does not offer the VPN onboarding prompt.
         val feature = FxNimbus.features.ipProtection.value()
         val promoDeadline = feature.promoDeadline.takeIf { it.isNotBlank() }?.let(::parsePromoDeadline)
 
@@ -95,6 +96,7 @@ class IPProtectionOnboardingPrompt(
             )
         }
         return prompt
+        */
     }
 
     private fun parsePromoDeadline(promoDeadline: String): LocalDate? =

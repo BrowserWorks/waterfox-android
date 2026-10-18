@@ -7,12 +7,12 @@ package org.mozilla.fenix.onboarding.view
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import org.mozilla.fenix.nimbus.FxNimbus
+import org.mozilla.fenix.Config
 
 /** Wraps [onClick] so that pressing an onboarding button also plays a confirmation haptic. */
 @Composable
 internal fun hapticOnClick(onClick: () -> Unit): () -> Unit {
-    if (!FxNimbus.features.onboardingHaptics.value().enabled) return onClick
+    if (!Config.channel.isNightlyOrDebug) return onClick
     val haptic = LocalHapticFeedback.current
     return {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -23,7 +23,7 @@ internal fun hapticOnClick(onClick: () -> Unit): () -> Unit {
 /** Wraps a link's [onClick] so that pressing an onboarding link also plays a confirmation haptic. */
 @Composable
 internal fun hapticOnLinkClick(onClick: (String) -> Unit): (String) -> Unit {
-    if (!FxNimbus.features.onboardingHaptics.value().enabled) return onClick
+    if (!Config.channel.isNightlyOrDebug) return onClick
     val haptic = LocalHapticFeedback.current
     return { url ->
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -34,7 +34,7 @@ internal fun hapticOnLinkClick(onClick: (String) -> Unit): (String) -> Unit {
 /** Wraps [onCheckedChange] so that flipping an onboarding toggle also plays the matching toggle haptic. */
 @Composable
 internal fun hapticOnCheckedChange(onCheckedChange: (Boolean) -> Unit): (Boolean) -> Unit {
-    if (!FxNimbus.features.onboardingHaptics.value().enabled) return onCheckedChange
+    if (!Config.channel.isNightlyOrDebug) return onCheckedChange
     val haptic = LocalHapticFeedback.current
     return { checked ->
         haptic.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)

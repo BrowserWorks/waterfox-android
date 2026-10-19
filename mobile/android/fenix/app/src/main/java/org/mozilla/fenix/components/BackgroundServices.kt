@@ -101,6 +101,8 @@ class BackgroundServices(
                     add(DeviceCapability.SEND_TAB)
                     add(DeviceCapability.CLOSE_TABS)
                 },
+            // Enable encryption for account state on supported API levels (23+).
+            secureStateAtRest = true,
         )
 
     @VisibleForTesting
